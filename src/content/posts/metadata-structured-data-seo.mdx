@@ -1,0 +1,68 @@
+---
+title: "Writing Metadata That Survives Search Snippets"
+slug: "metadata-structured-data-seo"
+seoTitle: "Custom SEO Metadata and Structured Data — Fieldwork"
+description: "Practical guidelines for writing unique post titles, meta descriptions, OpenGraph cards, canonical URLs, and BlogPosting JSON-LD."
+excerpt: "Search engines and link previews read the quiet head tags most designers never see. Thoughtful metadata turns every shared URL into a clear invitation."
+publishedAt: "2026-10-24"
+author: "Hannah Lindqvist"
+authorRole: "Staff Frontend Engineer"
+authorLocation: "Copenhagen"
+topic: "Craft"
+tags: ["seo", "metadata", "mdx", "content-systems"]
+readingTime: "6 min read"
+issue: "No. 10"
+coverImage: "/images/seo_print_galley_1798292184686.jpg"
+coverAlt: "Close-up of wooden letterpress type trays beside folded cotton paper sheets on a dark slate workbench."
+coverCaption: "Like a library catalog card, metadata represents an essay faithfully when the full text is not yet in front of the reader."
+coverWidth: 1200
+coverHeight: 900
+featured: false
+visualType: "photo"
+---
+
+When someone pastes an essay link into a team channel or finds it halfway down a search results page, they do not see your careful typography or photography first. They see a title line, two muted lines of description, and perhaps a preview image.
+
+Writing that metadata inside each `.mdx` post's frontmatter keeps the headline, summary, and structured schema tightly aligned with the actual prose.
+
+## Four Layers of Per-Post Metadata
+
+Treat metadata as a small layered contract updated whenever the active route changes:
+
+1. **Document Title & Description** — A crisp 30–60 character `seoTitle` paired with a concrete 120–160 character summary explaining what the reader will learn.
+2. **Canonical URL** — A clean path anchored to the active origin so query strings or trailing slashes never split search equity.
+3. **OpenGraph & Twitter Cards** — Matching title, summary, image, and `article` publication timestamps for link previews across messaging tools.
+4. **Schema.org JSON-LD** — Machine-readable `BlogPosting` markup describing the headline, author, topic keywords, and dates.
+
+```json
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Writing Metadata That Survives Search Snippets",
+  "datePublished": "2026-10-24",
+  "author": {
+    "@type": "Person",
+    "name": "Hannah Lindqvist"
+  },
+  "articleSection": "Craft",
+  "keywords": "seo, metadata, mdx, content-systems"
+}
+```
+
+<CodeComparison
+  title="Specific metadata versus keyword stuffing"
+  beforeLabel="Generic template"
+  afterLabel="Specific editorial card"
+  beforeCode={`title: "My Blog | SEO Tips & Tricks Ultimate Guide"
+description: "Learn all the best SEO metadata secrets, tags, and optimization strategies for React apps in 2026!"`}
+  afterCode={`seoTitle: "Custom SEO Metadata and Structured Data — Fieldwork"
+description: "Practical guidelines for writing unique post titles, OpenGraph cards, canonical URLs, and BlogPosting JSON-LD."`}
+/>
+
+> Write your meta description as if handing the printed essay to a colleague and explaining in one breath why it is worth five minutes of their afternoon.
+
+## Auditing Preview Length Before Publishing
+
+Because titles and summaries live directly in frontmatter, your publishing workflow can inspect character counts automatically. Aim to keep the most concrete noun near the front of `seoTitle` so mobile browsers and narrow chat sidebars never slice off the subject before the brand name.
+
+Every essay on Fieldwork injects its own live `BlogPosting` JSON-LD payload and updates `document.title`, OpenGraph properties, and canonical links immediately upon navigation—and you can inspect the exact active values using the **Metadata** panel at the bottom of any post.

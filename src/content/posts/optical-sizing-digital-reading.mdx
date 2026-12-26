@@ -1,0 +1,67 @@
+---
+title: "Optical Sizing and Measure in Digital Reading"
+slug: "optical-sizing-digital-reading"
+seoTitle: "Optical Sizing and Measure in Digital Reading — Fieldwork"
+description: "Why long-form screens need variable optical sizing, restrained line lengths, and calm contrast instead of oversized landing-page type."
+excerpt: "A typeface drawn for a 72-pixel billboard rarely reads well at 16 pixels. Adjusting optical size, measure, and vertical rhythm restores ease to long essays."
+publishedAt: "2026-11-22"
+author: "Tomás Herrera"
+authorRole: "Typography & Design Systems"
+authorLocation: "Madrid"
+topic: "Typography"
+tags: ["typography", "readability", "css", "craft"]
+readingTime: "6 min read"
+issue: "No. 12"
+coverAlt: "Interactive optical sizing specimen comparing display, subhead, and body text weights across Fraunces."
+coverCaption: "Optical sizing adjusts stroke contrast and counter openness automatically across headline and caption scales."
+coverWidth: 1200
+coverHeight: 900
+featured: true
+visualType: "specimen"
+---
+
+Metal punchcutters understood a truth digital designers frequently ignore: letters are not mathematically scalable shapes. A six-point footnote needs thicker hairlines, looser spacing, and wider internal counters than a forty-eight-point title carved from the same family.
+
+When early web stylesheets scaled one static outline from 12 pixels up to 84 pixels, headlines looked slightly clumsy while small captions turned spindly. Variable fonts with an `opsz` axis finally let browsers adjust stroke contrast continuously for the actual size on screen.
+
+<OpticalSpecimen />
+
+## The 66-Character Measure Rule
+
+Wide desktop monitors tempt layouts into stretching paragraphs across 120 or 140 characters per line. Once a line runs past roughly 75 characters, the human eye struggles to locate the beginning of the next line on its return sweep, creating quiet reading fatigue two paragraphs in.
+
+```css
+.essay-prose {
+  max-width: 66ch;
+  font-size: 1.0625rem;
+  line-height: 1.72;
+  text-wrap: pretty;
+}
+
+.essay-prose h1,
+.essay-prose h2 {
+  font-variation-settings: "opsz" 72, "SOFT" 40;
+  text-wrap: balance;
+}
+```
+
+Constraining prose to `66ch` while allowing occasional diagrams, photographs, and wide data tables to break subtly outward establishes both comfort and editorial pace.
+
+## Letting Contrast Breathe Without Shouting
+
+Readability depends more on calm spacing and consistent hierarchy than on bold weight jumps. A page filled with oversized dark headings, competing badges, and heavy rules leaves readers unsure where to rest their eyes.
+
+| Reading Role | Recommended Range | Line Height | Tracking |
+| :--- | :--- | :--- | :--- |
+| Lead headline | `clamp(2.25rem, 4vw, 3.5rem)` | `1.08` | `-0.025em` |
+| Section heading (`h2`) | `1.65rem`–`1.95rem` | `1.20` | `-0.015em` |
+| Body prose | `1.03rem`–`1.10rem` | `1.70`–`1.78` | `0` |
+| Captions & metadata | `0.78rem`–`0.84rem` | `1.45` | `0.005em` |
+
+> Good typography disappears once the reader starts following the argument. If a reader compliments your font before mentioning your thesis, the layout may be speaking too loudly.
+
+## Dark Mode Requires Slight Optical Compensation
+
+White glyphs on a near-black background appear visually brighter and slightly thinner than dark ink on off-white paper—an effect known as halation. Avoid pure `#FFFFFF` text on `#000000`. Soften both ends slightly (warm off-white on deep stone charcoal) and keep line height generous so long evening sessions stay effortless on the eyes.
+
+Pair disciplined measure with optical sizing, balanced headline wraps, and restrained metadata, and even dense technical documentation begins to feel like a well-printed paperback.

@@ -1,0 +1,98 @@
+---
+title: "Why Layout Shift Breaks Trust Before a Word Loads"
+slug: "preventing-layout-shift-images"
+seoTitle: "Preventing Layout Shift with Optimized Images — Fieldwork"
+description: "Reserving explicit dimensions, choosing eager versus lazy loading, and avoiding decode flashes when serving editorial photography."
+excerpt: "Nothing breaks concentration faster than a headline jumping downward because a photograph finished downloading half a second too late."
+publishedAt: "2026-12-03"
+author: "David Okafor"
+authorRole: "Systems & Performance Writer"
+authorLocation: "London"
+topic: "Performance"
+tags: ["images", "performance", "core-web-vitals", "architecture"]
+readingTime: "7 min read"
+issue: "No. 13"
+coverImage: "/images/perf_analog_camera_1798292185932.jpg"
+coverAlt: "A vintage brushed-metal rangefinder lens and triangular glass prism resting on a pale limestone block in side daylight."
+coverCaption: "Optical instruments reward careful framing before exposure. Digital imagery asks for the exact same discipline before layout."
+coverWidth: 1200
+coverHeight: 900
+featured: true
+visualType: "photo"
+---
+
+Readers tolerate a page taking an extra fraction of a second to settle. What they rarely forgive is trying to tap a link or read an opening sentence only to watch the entire paragraph drop four inches down the viewport.
+
+Most Cumulative Layout Shift on editorial websites traces back to one omission: rendering an `<img>` element before the browser knows its aspect ratio.
+
+## Reserve Space Before Requesting Bytes
+
+When HTML arrives with bare `<img>` markup lacking dimensions, the browser assumes a height of zero until image headers parse over the network. Once dimensions arrive, every element below the frame reflows. On mobile connections, that ripple happens repeatedly as each card photograph arrives out of order.
+
+```tsx
+export function OptimizedImage({
+  src,
+  alt,
+  width,
+  height,
+  priority = false,
+}: OptimizedImageProps) {
+  return (
+    <div style={{ aspectRatio: `${width} / ${height}` }} className="relative overflow-hidden">
+      <img
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding={priority ? 'sync' : 'async'}
+        fetchPriority={priority ? 'high' : 'auto'}
+        referrerPolicy="no-referrer"
+      />
+    </div>
+  );
+}
+```
+
+Setting both HTML attributes (`width`, `height`) and CSS `aspect-ratio` guarantees the slot locks to its exact final height on the very first paint, whether the image takes twelve milliseconds or two seconds to arrive.
+
+<PerformanceChart
+  title="Measured Largest Contentful Paint by loading strategy"
+  subtitle="Median lab timings (milliseconds, lower is better) across 1,200px editorial hero frames on simulated 4G."
+  unit="ms"
+  data={[
+    { label: "Unoptimized lazy hero", value: 2840, note: "Delayed discovery" },
+    { label: "Default img tag", value: 1960, note: "No priority hint" },
+    { label: "Priority + sized box", value: 1120, note: "Immediate preload" },
+    { label: "AVIF + priority + sized", value: 890, note: "Fastest paint" }
+  ]}
+/>
+
+## Priority Is a Scarce Budget
+
+Developers often sprinkle `priority` or `loading="eager"` across every photograph on a page because it sounds faster. In practice, flagging six images as high priority simply forces them to compete for the exact same TCP congestion window and delays the one hero frame visible above the fold.
+
+Use eager loading with `fetchPriority="high"` strictly for the single primary visual visible at initial paint. Everything below the hero fold should remain lazy, decoding asynchronously off the main thread so scroll responsiveness stays crisp.
+
+<Callout type="tip" title="Handling cached images gracefully">
+When a reader navigates back to a previously visited essay, the image is often already decoded in browser memory before React attaches an `onLoad` listener. Checking `imgRef.current?.complete` inside an effect prevents a placeholder surface from staying stuck above an already loaded photograph.
+</Callout>
+
+## Designing Failure States Without Shame
+
+Even carefully hosted assets occasionally fail behind strict corporate proxies or offline reading modes. An unstyled broken-image icon tears down the authority of an otherwise well-edited article. Wrap every image slot in a quiet fallback surface carrying the figure title and neutral background tone so the layout stays composed even when a request fails.
+
+> Fast websites do not feel rushed; they feel steady. Every frame knows where it belongs before a single pixel finishes decoding.
+
+## Practical Image Budget Checklist
+
+Before adding photography to an essay, compare its rendered container width against its intrinsic pixel dimensions. Shipping a 4000-pixel raw camera export inside a 420-pixel archive card wastes bandwidth, increases memory pressure on low-end phones, and slows down decoding without adding any visible sharpness.
+
+| Slot Type | Target Aspect | Loading Mode | Typical Width |
+| :--- | :--- | :--- | :--- |
+| Lead hero photograph | `16:9` | `eager` + `fetchPriority="high"` | 1200–1600px |
+| Archive feature card | `4:3` | `lazy` + `decoding="async"` | 600–800px |
+| In-article figure | `16:10` or `4:3` | `lazy` + `decoding="async"` | 720–1200px |
+| Author portrait | `1:1` | `lazy` + `decoding="async"` | 160–240px |
+
+Combine explicit dimensions, disciplined priority hints, and quiet loading transitions, and readers stop noticing your image pipeline altogether. That is the highest compliment performance work ever earns.

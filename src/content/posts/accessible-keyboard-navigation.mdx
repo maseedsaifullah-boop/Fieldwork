@@ -1,0 +1,57 @@
+---
+title: "A Field Guide to Accessible Keyboard Navigation"
+slug: "accessible-keyboard-navigation"
+seoTitle: "Accessible Keyboard Navigation for Web Blogs — Fieldwork"
+description: "Visible focus rings, skip links, logical heading outlines, and reduced-motion preferences that make technical blogs effortless without a mouse."
+excerpt: "Mouse-only assumptions hide in small corners: clipped focus outlines, clickable divs, and heading levels picked purely for font size."
+publishedAt: "2026-10-09"
+author: "Tomás Herrera"
+authorRole: "Typography & Design Systems"
+authorLocation: "Madrid"
+topic: "Engineering"
+tags: ["accessibility", "typography", "craft", "css"]
+readingTime: "6 min read"
+issue: "No. 09"
+coverImage: "/images/a11y_mechanical_keys_1798292185530.jpg"
+coverAlt: "Matte white and charcoal mechanical keyboard keycaps photographed in soft morning light on a concrete desk."
+coverCaption: "Unplug the mouse for an afternoon. Every awkward focus trap and missing landmark announces itself within two minutes."
+coverWidth: 1200
+coverHeight: 900
+featured: false
+visualType: "photo"
+---
+
+Accessibility audits rarely fail because teams lack good intentions. They fail because nobody pressed the `Tab` key from the top of the home page through a full article reading flow before shipping.
+
+On content-heavy websites, keyboard ergonomics are straightforward to get right when semantic HTML leads the design instead of decorative wrappers.
+
+## Keep Focus Indicators Crisp and Unclipped
+
+Never apply `outline: none` globally without providing an immediate high-contrast replacement via `:focus-visible`. Keyboard readers rely on that ring to track position quickly across navigation bars, archive filters, and interactive code blocks; pointer users never see it unless they tab into a control.
+
+```css
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+```
+
+## Heading Levels Describe Structure, Not Size
+
+Picking an `<h4>` simply because its default font size fits a compact card breaks screen-reader navigation trees. Keep exactly one `<h1>` per page, step cleanly through `<h2>` and `<h3>` sections inside MDX essays, and style visual scale independently through utility classes.
+
+<LiveChecklist
+  title="Five-minute keyboard walkthrough before release"
+  items={[
+    "Confirm the very first Tab stop reveals a working 'Skip to content' link.",
+    "Navigate between Essays, Archive, Topics, and About using only Tab and Enter.",
+    "Open an article's Copy Link and View MDX Source controls with the keyboard and close drawers via Escape.",
+    "Verify reduced-motion media queries disable smooth scrolling and transition delays."
+  ]}
+/>
+
+## Respecting Reduced Motion and Reading Contrast
+
+Readers sensitive to visual motion deserve calm interfaces automatically. Wrapping transition durations inside `@media (prefers-reduced-motion: reduce)` ensures page shifts, progress bars, and filter tabs respond instantaneously without sliding or fading across the viewport.
+
+> Good accessibility feels identical to good craftsmanship: predictable structure, clear labels, generous hit targets, and zero visual gimmicks standing between the reader and the page.

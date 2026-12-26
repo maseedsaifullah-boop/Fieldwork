@@ -1,0 +1,83 @@
+---
+title: "Static Generation Without the Build-Time Tax"
+slug: "static-generation-incremental-builds"
+seoTitle: "Static Generation Without the Build-Time Tax — Fieldwork"
+description: "Designing pre-computed content indexes and deterministic related-post graphs so static blogs stay fast as archives grow past hundreds of posts."
+excerpt: "Pre-rendering essays at build time eliminates runtime latency, provided your indexing graph does not re-parse every file on every route."
+publishedAt: "2026-11-08"
+author: "David Okafor"
+authorRole: "Systems & Performance Writer"
+authorLocation: "London"
+topic: "Architecture"
+tags: ["ssg", "architecture", "mdx", "performance"]
+readingTime: "7 min read"
+issue: "No. 11"
+coverImage: "/images/arch_library_stacks_1798292184599.jpg"
+coverAlt: "A symmetrical European university library reading aisle with oak tables, matte steel shelves, and tall daylight windows."
+coverCaption: "Indexing a catalog once lets every visitor find neighboring volumes instantly without walking the stacks twice."
+coverWidth: 1200
+coverHeight: 900
+featured: false
+visualType: "photo"
+---
+
+Static site generation shines when a blog has twelve posts. Builds complete in three seconds, every route deploys as cached HTML or immutable bundles, and database outages cannot take down your writing.
+
+Friction arrives around post three hundred—often because every page template individually scans the entire archive directory to calculate tags, pagination, and related reading cards.
+
+## Compute the Relationship Graph Once
+
+Instead of letting each post page recalculate similarity against every other post at render time, build a single deterministic adjacency map during initialization. Each essay scores candidates based on shared topic, overlapping tags, and publication proximity.
+
+```ts
+export function computeRelatedPosts(
+  target: PostRecord,
+  allPosts: PostRecord[],
+  limit = 3
+): PostRecord[] {
+  return allPosts
+    .filter((candidate) => candidate.slug !== target.slug)
+    .map((candidate) => {
+      const sharedTags = candidate.tags.filter((tag) =>
+        target.tags.includes(tag)
+      ).length;
+      const sameTopic = candidate.topic === target.topic ? 2 : 0;
+      const sameAuthor = candidate.author === target.author ? 0.5 : 0;
+      return {
+        post: candidate,
+        score: sharedTags * 3 + sameTopic + sameAuthor,
+      };
+    })
+    .sort((a, b) => b.score - a.score || b.post.publishedAt.localeCompare(a.post.publishedAt))
+    .slice(0, limit)
+    .map((entry) => entry.post);
+}
+```
+
+That function produces identical output on every build, needs zero external recommendation scripts, and sends zero extra telemetry to third-party trackers.
+
+## Separating Metadata From Essay Bodies
+
+As an archive grows, the home page and search ledger only need each post's frontmatter, not the compiled JSX body of every past essay. Keep metadata lightweight and structured so index pages render instantaneously even while long essays with interactive diagrams load cleanly on demand.
+
+<Callout type="note" title="Deterministic tie-breaking">
+When two related candidates share an identical tag score, breaking ties by newest `publishedAt` date ensures the related-reading shelf feels fresh whenever a new essay enters the archive rather than shuffling randomly between deploys.
+</Callout>
+
+## Measuring Where Time Actually Goes
+
+Before reaching for complicated distributed caches, inspect your actual build profile. In most MDX blogs, image resizing and heavy syntax-highlighting themes account for over seventy percent of build duration.
+
+<PerformanceChart
+  title="Share of total build time in a 200-post MDX archive"
+  subtitle="Representative benchmark comparing stages of a cold production build (milliseconds)."
+  unit="ms"
+  data={[
+    { label: "Frontmatter graph", value: 85, note: "YAML + related map" },
+    { label: "Route manifest", value: 140, note: "Slug validation" },
+    { label: "MDX compilation", value: 920, note: "Remark + rehype" },
+    { label: "Image transforms", value: 2150, note: "Resize + encode" }
+  ]}
+/>
+
+Cache processed images by content hash, generate the related-posts graph once from parsed frontmatter, and keep your Markdown transform plugins lean. Static publishing scales remarkably far before you ever need dynamic server rendering.

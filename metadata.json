@@ -1,0 +1,6 @@
+{
+  "name": "Fieldwork",
+  "description": "An independent engineering, typography, and web craft journal built with real MDX essays, dynamic post routing, per-post SEO metadata, build-time related reading, and optimized image loading.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,114 @@
+---
+title: "Structuring Long-Form Content with MDX and TypeScript"
+slug: "mdx-architecture-typescript"
+seoTitle: "Structuring Long-Form Content with MDX and TypeScript — Fieldwork"
+description: "How to pair plain Markdown files with typed frontmatter, custom React components, and predictable routing without inviting CMS sprawl."
+excerpt: "Plain text ages better than database rows. Pairing Markdown with typed JSX components keeps long essays readable in a text editor and expressive in the browser."
+publishedAt: "2026-12-14"
+updatedAt: "2026-12-19"
+author: "Hannah Lindqvist"
+authorRole: "Staff Frontend Engineer"
+authorLocation: "Copenhagen"
+topic: "Engineering"
+tags: ["mdx", "typescript", "architecture", "content-systems"]
+readingTime: "8 min read"
+issue: "No. 14"
+coverImage: "/images/hero_editorial_desk_1798292183132.jpg"
+coverAlt: "An uncluttered architectural desk beside a tall window holding paper proofs, an open linen notebook, and a pen."
+coverCaption: "Morning light over editing proofs. Good content pipelines stay out of the writer's way until a component is actually needed."
+coverWidth: 1600
+coverHeight: 900
+featured: true
+visualType: "photo"
+---
+
+Most publications start with a simple promise: write clearly, ship fast, and make pages pleasant to read. Six months later the writing lives inside a hosted rich-text editor, diagrams require exported PNGs that look blurry on high-density displays, and every change to a code block means waiting on a migration.
+
+MDX offers a quieter alternative. Every essay remains a plain `.mdx` file under version control, readable in any terminal or editor, yet capable of importing an interactive chart, a tabbed code comparison, or a typed callout exactly where prose runs out of breath.
+
+## Treating Frontmatter as a Schema
+
+The weakest link in most file-based blogs is unvalidated metadata. A missing `description` turns a shared link into a blank preview card; a typo in `publishedAt` quietly scrambles chronological sorting. Rather than trusting authors to remember every key, define a narrow TypeScript contract and validate it during compilation.
+
+```ts
+export interface PostFrontmatter {
+  title: string;
+  slug: string;
+  seoTitle: string;
+  description: string;
+  excerpt: string;
+  publishedAt: string;
+  updatedAt?: string;
+  author: string;
+  topic: 'Engineering' | 'Performance' | 'Typography' | 'Architecture' | 'Craft';
+  tags: string[];
+  readingTime: string;
+  coverAlt: string;
+  coverWidth: number;
+  coverHeight: number;
+}
+```
+
+When `remark-frontmatter` and `remark-mdx-frontmatter` parse the YAML header during bundling, that object becomes a real named export alongside the default MDX component. Every route, table of contents entry, and metadata tag consumes the same source of truth.
+
+<Callout type="note" title="Why separate excerpt from description?">
+Search engines truncate meta descriptions near 155 characters, while a home-page deck reads best when it breathes to 180 or 200 characters. Keeping both fields explicit prevents awkward mid-sentence ellipses on either surface.
+</Callout>
+
+## Keeping Components Boring and Composable
+
+It is tempting to invent twenty custom tags the moment JSX is available inside Markdown. Resist that urge. A long essay stays portable only when roughly ninety percent of it remains ordinary Markdown headings, paragraphs, lists, and fenced code blocks.
+
+<CodeComparison
+  title="Choosing the right abstraction inside an essay"
+  beforeLabel="Over-coupled JSX"
+  afterLabel="Portable MDX"
+  beforeCode={`<EssaySection id="intro" theme="paper" dropCap={true}>
+  <HeroParagraph size="lg" weight="normal">
+    Plain text ages better than database rows.
+  </HeroParagraph>
+  <RichCallout variant="glass" icon="sparkles">
+    Keep components strictly optional.
+  </RichCallout>
+</EssaySection>`}
+  afterCode={`Plain text ages better than database rows.
+
+<Callout type="note" title="Portability rule">
+  If you remove every custom tag, the essay should
+  still read coherently as standard Markdown.
+</Callout>`}
+/>
+
+Notice how little ceremony the second sample carries. If someone reads the raw `.mdx` file on GitHub five years from now, every sentence still makes sense.
+
+## Mapping Markdown Primitives Intentionally
+
+Rather than scattering utility classes across essays, map standard Markdown elements once inside a central component registry. Paragraphs enforce a comfortable 66-character measure. Tables gain hairline dividers and tabular numerals so decimal columns line up naturally. Blockquotes lose generic thick colored side borders and become calm serif pull quotes bordered by generous whitespace.
+
+| Element | Default Browser Output | Mapped Editorial Primitive |
+| :--- | :--- | :--- |
+| `h2`, `h3` | Unlinked bold headings | Anchor-linked optical serif with scroll margin |
+| `blockquote` | Indented line with vertical rule | Centered italic pull quote between hairline rules |
+| `pre > code` | Unstyled monospace scrollbox | Token-highlighted block with filename and copy action |
+| `table` | Dense bordered grid | Hairline row ledger with `tabular-nums` alignment |
+| `img` | Unsized element causing shift | Aspect-locked `<OptimizedImage>` with figure caption |
+
+> Write the first draft in plain paragraphs. Only reach for a React component when interaction clarifies something static prose genuinely cannot show.
+
+## Dynamic Routing Without Manual Registries
+
+Adding a new post should mean dropping a single file into the posts directory. Using `import.meta.glob`, the compiler discovers every `.mdx` module automatically, extracts its frontmatter into a sorted catalog, and derives both the dynamic `/posts/:slug` route and the topic index without touching a central switch statement.
+
+The same build-time index computes related reading suggestions deterministically from shared tags, topic overlap, and publication date. No database queries run at request time, and no reader ever hits a broken link between essays.
+
+<LiveChecklist
+  title="Pre-publish checks for an MDX essay"
+  items={[
+    "Confirm seoTitle sits between 30 and 60 characters without truncation.",
+    "Verify coverWidth and coverHeight match the photograph's natural aspect ratio.",
+    "Scan fenced code blocks for line lengths under 76 characters so mobile readers avoid scrolling.",
+    "Read the opening paragraph aloud after removing every custom JSX tag."
+  ]}
+/>
+
+A durable publishing system feels almost invisible once it is running. Writers edit plain files, engineers maintain a small library of well-tested components, and readers receive fast, legible pages that never stumble over their own framework.
